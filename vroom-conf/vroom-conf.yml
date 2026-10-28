@@ -1,0 +1,13 @@
+# vroom-conf.yml
+
+# Konfigurasi Server
+cliargs:
+  geometry: true   # Agar output JSON ada koordinat rutenya (polyline)
+  threads: 4       # Jumlah thread CPU untuk perhitungan
+
+# Konfigurasi Router (Menghubungkan ke ORS)
+routers:
+  ors:
+    host: 'ors-app/ors/v2' 
+    port: '8082'      
+    profile: 'driving-car'

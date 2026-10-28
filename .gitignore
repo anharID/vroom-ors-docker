@@ -1,0 +1,9 @@
+# Data runtime ORS (hasil build, cache, log — jangan di-commit)
+ors-docker/graphs/
+ors-docker/elevation_cache/
+ors-docker/logs/
+ors-docker/files/
+ors-docker/*.osm.pbf
+
+# Data runtime VROOM
+vroom-conf/access.log
