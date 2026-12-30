@@ -3,6 +3,12 @@
 ### https://giscience.github.io/openrouteservice/run-instance/configuration/                 ###
 ################################################################################################
 ors:
+  endpoints:
+    matrix:
+      maximum_routes: 150000      # batas sel (sumber × destinasi); 375² = 140.625
+      maximum_locations: 500      # PENTING: batas jumlah lokasi per request
+      maximum_visited_nodes: 1000000
+      maximum_search_radius: 5000
   engine:
     profile_default:
       build:

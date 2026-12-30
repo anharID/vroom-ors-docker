@@ -5,7 +5,7 @@ Repositori deployment (bukan source code) untuk menjalankan stack routing lokal 
 - **[openrouteservice (ORS)](https://openrouteservice.org/)** — routing engine di atas data OpenStreetMap (directions, matrix, isochrones, snap, dll.).
 - **[VROOM](https://github.com/VROOM-Project/vroom-docker)** — optimizer vehicle routing problem (VRP) yang memakai ORS sebagai backend matriks jarak/waktu.
 
-Dokumentasi teknis lengkap: **[project_overview.md](project_overview.md)** · Dokumentasi API: **[.documentations/api.md](.documentations/api.md)**.
+Dokumentasi teknis lengkap: **[project_overview.md](project_overview.md)** · Dokumentasi API: **[.documentations/api.md](.documentations/api.md)** · Panduan konfigurasi: **[.documentations/konfigurasi.md](.documentations/konfigurasi.md)**.
 
 ## Prasyarat
 

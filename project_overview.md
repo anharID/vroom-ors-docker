@@ -256,6 +256,7 @@ Bukan repositori kode, sehingga konvensi berlaku pada manajemen konfigurasi:
 | `vroom-conf/config.yml` | Konfigurasi VROOM/vroom-express aktif |
 | `vroom-conf/vroom-conf.yml` | Draft konfigurasi beranotasi Bahasa Indonesia (tidak dipakai — lihat Bagian 15) |
 | `.documentations/api.md` | Dokumentasi API VROOM + ORS yang terverifikasi (endpoint, parameter, limit, contoh request) |
+| `.documentations/konfigurasi.md` | Panduan konfigurasi per-file (fungsi tiap setting aktif & dikomentari, dampaknya, referensi cepat) |
 | `README.md` | Ringkasan quickstart deployment |
 
 Referensi eksternal (dari komentar file): dokumentasi Docker ORS `https://giscience.github.io/openrouteservice/run-instance/running-with-docker` dan dokumentasi konfigurasi `.../run-instance/configuration/`; env var entrypoint upstream terdokumentasi di `github.com/GIScience/openrouteservice/docker-entrypoint.sh`.

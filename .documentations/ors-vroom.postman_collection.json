@@ -1,0 +1,462 @@
+{
+  "info": {
+    "name": "ORS + VROOM (Self-Hosted)",
+    "description": "Collection API untuk stack routing lokal: openrouteservice (ORS) dan VROOM.\n\n- ORS: {{ors_url}}/ors/v2 (profil aktif: hanya `driving-car`, peta pulau Jawa)\n- VROOM: {{vroom_url}} (router: ors)\n- Koordinat: [longitude, latitude]\n- PENTING: setiap vehicle VROOM wajib `\"profile\": \"driving-car\"` — default `car` mengembalikan error.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "ors_url",
+      "value": "http://localhost:8080",
+      "description": "Base URL ORS (host:port)"
+    },
+    {
+      "key": "vroom_url",
+      "value": "http://localhost:3000",
+      "description": "Base URL VROOM (host:port)"
+    }
+  ],
+  "item": [
+    {
+      "name": "VROOM",
+      "item": [
+        {
+          "name": "Health Check",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{vroom_url}}/health",
+              "host": ["{{vroom_url}}"],
+              "path": ["health"]
+            },
+            "description": "Health check VROOM. HTTP 200 = ready."
+          }
+        },
+        {
+          "name": "Optimize - Basic (1 vehicle, jobs)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"vehicles\": [\n    {\n      \"id\": 1,\n      \"profile\": \"driving-car\",\n      \"start\": [106.8272, -6.1754],\n      \"end\": [106.8272, -6.1754]\n    }\n  ],\n  \"jobs\": [\n    { \"id\": 1, \"location\": [106.8131, -6.1352], \"service\": 600 },\n    { \"id\": 2, \"location\": [106.8456, -6.2088], \"service\": 600 },\n    { \"id\": 3, \"location\": [106.7923, -6.2297], \"service\": 600 }\n  ]\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{vroom_url}}/",
+              "host": ["{{vroom_url}}"],
+              "path": [""]
+            },
+            "description": "VRP paling sederhana: 1 kendaraan, 3 titik kunjungan. `service` = durasi layanan per titik (detik)."
+          }
+        },
+        {
+          "name": "Optimize - Multi Vehicle + Time Windows",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"vehicles\": [\n    {\n      \"id\": 1,\n      \"profile\": \"driving-car\",\n      \"start\": [106.8272, -6.1754],\n      \"end\": [106.8272, -6.1754],\n      \"time_window\": [28800, 61200]\n    },\n    {\n      \"id\": 2,\n      \"profile\": \"driving-car\",\n      \"start\": [106.7923, -6.2297],\n      \"end\": [106.7923, -6.2297],\n      \"time_window\": [28800, 61200]\n    }\n  ],\n  \"jobs\": [\n    {\n      \"id\": 1,\n      \"location\": [106.8131, -6.1352],\n      \"service\": 600,\n      \"time_windows\": [[28800, 46800]],\n      \"priority\": 50\n    },\n    {\n      \"id\": 2,\n      \"location\": [106.8456, -6.2088],\n      \"service\": 900,\n      \"time_windows\": [[32400, 61200]]\n    },\n    { \"id\": 3, \"location\": [106.7923, -6.2297], \"service\": 600 },\n    { \"id\": 4, \"location\": [106.6508, -6.2205], \"service\": 600 }\n  ]\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{vroom_url}}/",
+              "host": ["{{vroom_url}}"],
+              "path": [""]
+            },
+            "description": "2 kendaraan dengan jam kerja (time_window dalam detik dari 00:00; 28800 = 08:00, 61200 = 17:00). Job dengan `time_windows` hanya dilayani pada rentang waktu itu; `priority` 0-100 untuk kelas prioritas."
+          }
+        },
+        {
+          "name": "Optimize - Kapasitas & Delivery",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"vehicles\": [\n    {\n      \"id\": 1,\n      \"profile\": \"driving-car\",\n      \"start\": [106.8272, -6.1754],\n      \"end\": [106.8272, -6.1754],\n      \"capacity\": [50]\n    },\n    {\n      \"id\": 2,\n      \"profile\": \"driving-car\",\n      \"start\": [106.8272, -6.1754],\n      \"end\": [106.8272, -6.1754],\n      \"capacity\": [30]\n    }\n  ],\n  \"jobs\": [\n    { \"id\": 1, \"location\": [106.8131, -6.1352], \"service\": 600, \"delivery\": [20] },\n    { \"id\": 2, \"location\": [106.8456, -6.2088], \"service\": 600, \"delivery\": [15] },\n    { \"id\": 3, \"location\": [106.7923, -6.2297], \"service\": 600, \"delivery\": [25] },\n    { \"id\": 4, \"location\": [106.6508, -6.2205], \"service\": 600, \"pickup\": [10] }\n  ]\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{vroom_url}}/",
+              "host": ["{{vroom_url}}"],
+              "path": [""]
+            },
+            "description": "Constraint kapasitas: `capacity` kendaraan vs `delivery`/`pickup` per job (array — bisa multi-dimensi seperti [berat, volume]). Job yang melampaui kapasitas masuk `unassigned`."
+          }
+        },
+        {
+          "name": "Optimize - Shipments (Pickup-Delivery)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"vehicles\": [\n    {\n      \"id\": 1,\n      \"profile\": \"driving-car\",\n      \"start\": [106.8272, -6.1754],\n      \"end\": [106.8272, -6.1754],\n      \"capacity\": [100]\n    }\n  ],\n  \"shipments\": [\n    {\n      \"amount\": [10],\n      \"pickup\": {\n        \"id\": 1,\n        \"location\": [106.8131, -6.1352],\n        \"service\": 300\n      },\n      \"delivery\": {\n        \"id\": 2,\n        \"location\": [106.8456, -6.2088],\n        \"service\": 300\n      }\n    },\n    {\n      \"amount\": [20],\n      \"pickup\": {\n        \"id\": 3,\n        \"location\": [106.7923, -6.2297],\n        \"service\": 300,\n        \"time_windows\": [[32400, 54000]]\n      },\n      \"delivery\": {\n        \"id\": 4,\n        \"location\": [106.6508, -6.2205],\n        \"service\": 300\n      }\n    }\n  ]\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{vroom_url}}/",
+              "host": ["{{vroom_url}}"],
+              "path": [""]
+            },
+            "description": "Shipment = pasangan pickup → delivery yang harus dilayani kendaraan yang sama dalam satu rute (pickup selalu sebelum delivery)."
+          }
+        },
+        {
+          "name": "Optimize - Dengan Break Istirahat",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"vehicles\": [\n    {\n      \"id\": 1,\n      \"profile\": \"driving-car\",\n      \"start\": [106.8272, -6.1754],\n      \"end\": [106.8272, -6.1754],\n      \"time_window\": [28800, 61200],\n      \"breaks\": [\n        {\n          \"id\": 1,\n          \"time_windows\": [[43200, 46800]],\n          \"service\": 3600\n        }\n      ]\n    }\n  ],\n  \"jobs\": [\n    { \"id\": 1, \"location\": [106.8131, -6.1352], \"service\": 600 },\n    { \"id\": 2, \"location\": [106.8456, -6.2088], \"service\": 600 },\n    { \"id\": 3, \"location\": [106.7923, -6.2297], \"service\": 600 },\n    { \"id\": 4, \"location\": [106.6508, -6.2205], \"service\": 600 },\n    { \"id\": 5, \"location\": [106.8200, -6.1800], \"service\": 600 }\n  ]\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{vroom_url}}/",
+              "host": ["{{vroom_url}}"],
+              "path": [""]
+            },
+            "description": "Vehicle dengan istirahat: `breaks[].time_windows` = rentang mulai istirahat yang diperbolehkan (43200 = 12:00, 46800 = 13:00), `service` = durasi istirahat."
+          }
+        },
+        {
+          "name": "Optimize - Custom Matrix (tanpa ORS)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"vehicles\": [\n    {\n      \"id\": 1,\n      \"profile\": \"driving-car\",\n      \"start_index\": 0,\n      \"end_index\": 0\n    }\n  ],\n  \"jobs\": [\n    { \"id\": 1, \"location_index\": 1, \"service\": 600 },\n    { \"id\": 2, \"location_index\": 2, \"service\": 600 }\n  ],\n  \"matrices\": {\n    \"driving-car\": {\n      \"durations\": [\n        [0, 900, 1500],\n        [850, 0, 1200],\n        [1400, 1150, 0]\n      ],\n      \"distances\": [\n        [0, 15000, 25000],\n        [14500, 0, 20000],\n        [24000, 19500, 0]\n      ]\n    }\n  }\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{vroom_url}}/",
+              "host": ["{{vroom_url}}"],
+              "path": [""]
+            },
+            "description": "Mengirim matrix durasi/jarak sendiri (matrices.<profile>) — VROOM tidak memanggil ORS sama sekali. Lokasi direferensikan via `*_index` (indeks baris matrix), bukan koordinat. Dipakai gmaps-new saat jumlah lokasi melebihi limit ORS."
+          }
+        },
+        {
+          "name": "Optimize - Dengan Geometri Rute",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"geometry\": true,\n  \"vehicles\": [\n    {\n      \"id\": 1,\n      \"profile\": \"driving-car\",\n      \"start\": [106.8272, -6.1754],\n      \"end\": [106.8272, -6.1754]\n    }\n  ],\n  \"jobs\": [\n    { \"id\": 1, \"location\": [106.8131, -6.1352], \"service\": 600 },\n    { \"id\": 2, \"location\": [106.8456, -6.2088], \"service\": 600 }\n  ]\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{vroom_url}}/",
+              "host": ["{{vroom_url}}"],
+              "path": [""]
+            },
+            "description": "`geometry: true` menambahkan polyline per step di respons (default `false` di vroom-conf/config.yml). Tiap step mendapat field `geometry` (encoded polyline)."
+          }
+        }
+      ]
+    },
+    {
+      "name": "ORS",
+      "item": [
+        {
+          "name": "Health",
+          "item": [
+            {
+              "name": "Health Check",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{ors_url}}/ors/v2/health",
+                  "host": ["{{ors_url}}"],
+                  "path": ["ors", "v2", "health"]
+                },
+                "description": "Cek kesiapan ORS. Respons `{\"status\":\"ready\"}` setelah graph selesai dimuat."
+              }
+            },
+            {
+              "name": "Status",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{ors_url}}/ors/v2/status",
+                  "host": ["{{ors_url}}"],
+                  "path": ["ors", "v2", "status"]
+                },
+                "description": "Metadata instance: versi engine, info profil & graph (tanggal build, jumlah OSM node)."
+              }
+            }
+          ]
+        },
+        {
+          "name": "Directions",
+          "item": [
+            {
+              "name": "Directions JSON",
+              "request": {
+                "method": "POST",
+                "header": [
+                  { "key": "Content-Type", "value": "application/json" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"coordinates\": [\n    [106.8272, -6.1754],\n    [106.8131, -6.1352]\n  ],\n  \"preference\": \"fastest\",\n  \"instructions\": true,\n  \"geometry\": true,\n  \"language\": \"id-id\",\n  \"units\": \"km\"\n}",
+                  "options": { "raw": { "language": "json" } }
+                },
+                "url": {
+                  "raw": "{{ors_url}}/ors/v2/directions/driving-car",
+                  "host": ["{{ors_url}}"],
+                  "path": ["ors", "v2", "directions", "driving-car"]
+                },
+                "description": "Rute A→B dalam format JSON. `preference`: fastest|shortest|recommended. `coordinates`: 2–50 titik."
+              }
+            },
+            {
+              "name": "Directions GeoJSON",
+              "request": {
+                "method": "POST",
+                "header": [
+                  { "key": "Content-Type", "value": "application/json" },
+                  { "key": "Accept", "value": "application/geo+json, application/json" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"coordinates\": [\n    [106.8272, -6.1754],\n    [106.8131, -6.1352],\n    [106.8456, -6.2088]\n  ]\n}",
+                  "options": { "raw": { "language": "json" } }
+                },
+                "url": {
+                  "raw": "{{ors_url}}/ors/v2/directions/driving-car/geojson",
+                  "host": ["{{ors_url}}"],
+                  "path": ["ors", "v2", "directions", "driving-car", "geojson"]
+                },
+                "description": "Rute multi-waypoint sebagai GeoJSON FeatureCollection (LineString). PENTING: header Accept harus `application/geo+json` — `application/json` saja ditolak (HTTP 406). Ini endpoint yang dipakai OrsService::directionsGeoJson()."
+              }
+            },
+            {
+              "name": "Directions GPX",
+              "request": {
+                "method": "POST",
+                "header": [
+                  { "key": "Content-Type", "value": "application/json" },
+                  { "key": "Accept", "value": "application/gpx+xml, application/json" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"coordinates\": [\n    [106.8272, -6.1754],\n    [106.8131, -6.1352]\n  ]\n}",
+                  "options": { "raw": { "language": "json" } }
+                },
+                "url": {
+                  "raw": "{{ors_url}}/ors/v2/directions/driving-car/gpx",
+                  "host": ["{{ors_url}}"],
+                  "path": ["ors", "v2", "directions", "driving-car", "gpx"]
+                },
+                "description": "Rute sebagai file GPX (track + instruksi navigasi)."
+              }
+            },
+            {
+              "name": "Directions Alternative Routes",
+              "request": {
+                "method": "POST",
+                "header": [
+                  { "key": "Content-Type", "value": "application/json" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"coordinates\": [\n    [106.8272, -6.1754],\n    [106.8456, -6.2088]\n  ],\n  \"alternative_routes\": {\n    \"target_count\": 2,\n    \"weight_factor\": 1.6,\n    \"share_factor\": 0.6\n  }\n}",
+                  "options": { "raw": { "language": "json" } }
+                },
+                "url": {
+                  "raw": "{{ors_url}}/ors/v2/directions/driving-car",
+                  "host": ["{{ors_url}}"],
+                  "path": ["ors", "v2", "directions", "driving-car"]
+                },
+                "description": "Meminta rute alternatif: `target_count` (maks 3), `weight_factor` (deviasi bobot maks), `share_factor` (batas overlap dengan rute optimal)."
+              }
+            },
+            {
+              "name": "Directions Avoid Polygons",
+              "request": {
+                "method": "POST",
+                "header": [
+                  { "key": "Content-Type", "value": "application/json" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"coordinates\": [\n    [106.8272, -6.1754],\n    [106.8456, -6.2088]\n  ],\n  \"options\": {\n    \"avoid_polygons\": {\n      \"type\": \"Polygon\",\n      \"coordinates\": [\n        [\n          [106.835, -6.185],\n          [106.840, -6.185],\n          [106.840, -6.190],\n          [106.835, -6.190],\n          [106.835, -6.185]\n        ]\n      ]\n    }\n  }\n}",
+                  "options": { "raw": { "language": "json" } }
+                },
+                "url": {
+                  "raw": "{{ors_url}}/ors/v2/directions/driving-car",
+                  "host": ["{{ors_url}}"],
+                  "path": ["ors", "v2", "directions", "driving-car"]
+                },
+                "description": "Rute yang menghindari area poligon GeoJSON (mis. zona larangan). Batas: maximum_distance_avoid_areas = 1.000.000 m."
+              }
+            }
+          ]
+        },
+        {
+          "name": "Matrix",
+          "item": [
+            {
+              "name": "Matrix Basic",
+              "request": {
+                "method": "POST",
+                "header": [
+                  { "key": "Content-Type", "value": "application/json" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"locations\": [\n    [106.8272, -6.1754],\n    [106.8131, -6.1352],\n    [106.8456, -6.2088]\n  ],\n  \"metrics\": [\"distance\", \"duration\"],\n  \"units\": \"km\"\n}",
+                  "options": { "raw": { "language": "json" } }
+                },
+                "url": {
+                  "raw": "{{ors_url}}/ors/v2/matrix/driving-car",
+                  "host": ["{{ors_url}}"],
+                  "path": ["ors", "v2", "matrix", "driving-car"]
+                },
+                "description": "Matriks jarak+durasi semua-ke-semua. Respons: `durations[][]` (detik) dan `distances[][]`; `null` jika tidak terjangkau. Limit: maximum_locations=500, maximum_routes=150.000 sel."
+              }
+            },
+            {
+              "name": "Matrix dengan Sources & Destinations",
+              "request": {
+                "method": "POST",
+                "header": [
+                  { "key": "Content-Type", "value": "application/json" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"locations\": [\n    [106.8272, -6.1754],\n    [106.8131, -6.1352],\n    [106.8456, -6.2088],\n    [106.7923, -6.2297]\n  ],\n  \"sources\": [0, 1],\n  \"destinations\": [2, 3],\n  \"metrics\": [\"duration\"],\n  \"resolve_locations\": true\n}",
+                  "options": { "raw": { "language": "json" } }
+                },
+                "url": {
+                  "raw": "{{ors_url}}/ors/v2/matrix/driving-car",
+                  "host": ["{{ors_url}}"],
+                  "path": ["ors", "v2", "matrix", "driving-car"]
+                },
+                "description": "Matrix subset: hanya sel (sources × destinations) yang dihitung — pola tiling yang dipakai OrsService::travelMatrices() untuk tetap di bawah limit sel. `resolve_locations` menambahkan nama jalan hasil snapping."
+              }
+            }
+          ]
+        },
+        {
+          "name": "Isochrones",
+          "item": [
+            {
+              "name": "Isochrones Waktu",
+              "request": {
+                "method": "POST",
+                "header": [
+                  { "key": "Content-Type", "value": "application/json" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"locations\": [\n    [106.8272, -6.1754]\n  ],\n  \"range\": [600, 1200],\n  \"range_type\": \"time\",\n  \"smoothing\": 25,\n  \"attributes\": [\"area\", \"reachfactor\"]\n}",
+                  "options": { "raw": { "language": "json" } }
+                },
+                "url": {
+                  "raw": "{{ors_url}}/ors/v2/isochrones/driving-car",
+                  "host": ["{{ors_url}}"],
+                  "path": ["ors", "v2", "isochrones", "driving-car"]
+                },
+                "description": "Area jangkauan 10 & 20 menit (detik) dari Monas. Respons GeoJSON FeatureCollection berisi poligon per range."
+              }
+            },
+            {
+              "name": "Isochrones Jarak",
+              "request": {
+                "method": "POST",
+                "header": [
+                  { "key": "Content-Type", "value": "application/json" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"locations\": [\n    [106.8272, -6.1754]\n  ],\n  \"range\": [5000, 10000],\n  \"range_type\": \"distance\",\n  \"interval\": 2500\n}",
+                  "options": { "raw": { "language": "json" } }
+                },
+                "url": {
+                  "raw": "{{ors_url}}/ors/v2/isochrones/driving-car",
+                  "host": ["{{ors_url}}"],
+                  "path": ["ors", "v2", "isochrones", "driving-car"]
+                },
+                "description": "Area jangkauan berdasarkan jarak (meter). `interval` membagi range menjadi poligon bertingkat."
+              }
+            }
+          ]
+        },
+        {
+          "name": "Snap",
+          "item": [
+            {
+              "name": "Snap to Road",
+              "request": {
+                "method": "POST",
+                "header": [
+                  { "key": "Content-Type", "value": "application/json" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"locations\": [\n    [106.8272, -6.1754],\n    [106.8131, -6.1352]\n  ]\n}",
+                  "options": { "raw": { "language": "json" } }
+                },
+                "url": {
+                  "raw": "{{ors_url}}/ors/v2/snap/driving-car",
+                  "host": ["{{ors_url}}"],
+                  "path": ["ors", "v2", "snap", "driving-car"]
+                },
+                "description": "Snap koordinat ke jalan terdekat. Respons per lokasi: `location` (hasil snap), `name` (nama jalan), `snapped_distance` (meter). Radius snapping maks 400 m."
+              }
+            }
+          ]
+        },
+        {
+          "name": "Export",
+          "item": [
+            {
+              "name": "Export Graph (bbox)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  { "key": "Content-Type", "value": "application/json" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"bbox\": [\n    [106.82, -6.18],\n    [106.83, -6.17]\n  ],\n  \"id\": \"area-jakarta\"\n}",
+                  "options": { "raw": { "language": "json" } }
+                },
+                "url": {
+                  "raw": "{{ors_url}}/ors/v2/export/driving-car",
+                  "host": ["{{ors_url}}"],
+                  "path": ["ors", "v2", "export", "driving-car"]
+                },
+                "description": "Ekspor struktur graph (nodes + edges beserta atribut jalan) dalam bounding box. Untuk debugging/analisis jaringan jalan."
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
