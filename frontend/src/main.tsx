@@ -7,25 +7,32 @@ import { exportBounds } from './exportGraph'
 import { Results, resultMap } from './Results'
 import { ScenarioForm } from './ScenarioForm'
 import {
-  endpoint, exportPreset, job, object, operations, payload, point, preset, safeJson, scenarioMarkers,
-  type Coord, type EditableOperation, type Operation, type Run, type Scenario,
+  backendLabels, backendPath, endpoint, exportPreset, job, object, operations, payload, point, preset,
+  safeJson, scenarioMarkers, type Backend, type Coord, type EditableOperation, type Operation, type Run, type Scenario,
 } from './model'
 import './styles.css'
 
 type Health = { ors: string; vroom: string; metadata: unknown }
+type AppConfig = TileConfig & {
+  remoteEnabled: boolean
+  backendSelectionEnabled: boolean
+  defaultBackend: Backend
+}
+const checkingHealth: Health = { ors: 'Memeriksa', vroom: 'Memeriksa', metadata: null }
 type Panel = 'result' | 'request' | 'response'
 
-function useHealth() {
-  const [health, setHealth] = useState<Health>({ ors: 'Memeriksa', vroom: 'Memeriksa', metadata: null })
+function useHealth(backend: Backend | null) {
+  const [health, setHealth] = useState<{ backend: Backend; status: Health }>()
   useEffect(() => {
+    if (!backend) return
     let alive = true
     let timer: number
     const controller = new AbortController()
     const check = async () => {
       const [orsCheck, vroomCheck, statusCheck] = await Promise.allSettled([
-        fetch('/api/ors/health', { signal: controller.signal }),
-        fetch('/api/vroom/health', { signal: controller.signal }),
-        fetch('/api/ors/status', { signal: controller.signal }),
+        fetch(backendPath('/api/ors/health', backend), { signal: controller.signal }),
+        fetch(backendPath('/api/vroom/health', backend), { signal: controller.signal }),
+        fetch(backendPath('/api/ors/status', backend), { signal: controller.signal }),
       ])
       const ors = orsCheck.status === 'fulfilled' ? orsCheck.value : null
       const vroom = vroomCheck.status === 'fulfilled' ? vroomCheck.value : null
@@ -33,24 +40,28 @@ function useHealth() {
       const orsBody = object(await ors?.json().catch(() => null))
       const metadata = status?.ok ? await status.json().catch(() => null) : null
       if (!alive) return
-      setHealth({
+      setHealth({ backend, status: {
         ors: ors?.ok && orsBody.status === 'ready' ? 'Graph siap' :
           !ors || ors.status === 502 ? 'Tidak terhubung' :
-          ors.status === 504 ? 'Waktu tunggu habis' : 'Graph belum siap',
+          ors.status === 504 ? 'Waktu tunggu habis' :
+          orsBody.status === 'not ready' ? 'Graph belum siap' :
+          ors.ok ? 'Status tidak dikenali' : 'HTTP ' + ors.status,
         vroom: vroom?.ok ? 'Aktif' :
           !vroom || vroom.status === 502 ? 'Tidak terhubung' :
           vroom.status === 504 ? 'Waktu tunggu habis' : 'HTTP ' + vroom.status,
         metadata,
-      })
+      } })
       timer = window.setTimeout(check, 8000)
     }
     void check()
     return () => { alive = false; window.clearTimeout(timer); controller.abort() }
-  }, [])
-  return health
+  }, [backend])
+  return health?.backend === backend ? health.status : checkingHealth
 }
 
-function HealthPanel({ health }: { health: Health }) {
+function HealthPanel({ health, backend, remoteSetupNeeded }: {
+  health: Health; backend: Backend; remoteSetupNeeded: boolean
+}) {
   const metadata = object(health.metadata)
   const engine = object(metadata.engine)
   const profiles = Object.keys(object(metadata.profiles))
@@ -61,11 +72,12 @@ function HealthPanel({ health }: { health: Health }) {
       <span className="health-expand" aria-hidden="true">▾</span>
     </summary>
     <div className="health-detail">
-      <h2>Status ORS</h2>
+      <h2>Status ORS · {backendLabels[backend]}</h2>
       {!!profiles.length && <p>Profil {profiles.join(', ')}</p>}
       {typeof engine.version === 'string' && <p>Versi {engine.version}</p>}
       {health.metadata ? <pre>{JSON.stringify(health.metadata, null, 2)}</pre> : <p className="muted">Metadata graph belum tersedia.</p>}
       <p className="muted">Status VROOM memakai endpoint health. Jalankan Optimization untuk memeriksa koneksinya ke ORS.</p>
+      {remoteSetupNeeded && <p className="muted">Isi <code>ORS_REMOTE_URL</code> dan <code>VROOM_REMOTE_URL</code> untuk mengaktifkan backend Server.</p>}
     </div>
   </details>
 }
@@ -75,7 +87,7 @@ function shellQuote(value: string) {
 }
 
 function curl(run: Run) {
-  return 'curl -i -X POST ' + shellQuote(window.location.origin + endpoint(run.operation)) +
+  return 'curl -i -X POST ' + shellQuote(window.location.origin + endpoint(run.operation, run.backend)) +
     ' -H ' + shellQuote('Content-Type: application/json') + ' --data-binary ' + shellQuote(run.request)
 }
 
@@ -105,8 +117,9 @@ function Inspector({ run, pending, panel, setPanel }: {
     (run.operation !== 'optimize' || apiCode === 0)
   return <section className="surface inspector">
     <div className="inspector-heading">
-      <div><h2>Hasil pengujian</h2><p className="request-path">POST {endpoint(run.operation)}</p></div>
+      <div><h2>Hasil pengujian</h2><p className="request-path">POST {endpoint(run.operation, run.backend)}</p></div>
       <div className="inspector-actions">
+        <span className="backend-tag">Backend {backendLabels[run.backend]}</span>
         <span className={'status-tag ' + (success ? 'success' : 'failure')}>{run.status === null ? 'Koneksi gagal' : 'HTTP ' + run.status}</span>
         <span className="elapsed">{run.elapsed.toLocaleString('id-ID')} ms</span>
         <button type="button" onClick={async () => {
@@ -133,6 +146,12 @@ function Inspector({ run, pending, panel, setPanel }: {
 
 type Theme = 'light' | 'dark'
 const themeKey = 'ors-vroom-theme'
+const backendKey = 'ors-vroom-backend'
+
+function initialBackend(): Backend {
+  try { return localStorage.getItem(backendKey) === 'server' ? 'server' : 'local' }
+  catch { return 'local' }
+}
 
 function initialTheme(): Theme {
   try {
@@ -184,7 +203,8 @@ function App() {
   const [scenarios, setScenarios] = useState<Partial<Record<EditableOperation, Scenario>>>(() => ({ directions: preset('directions') }))
   const [drafts, setDrafts] = useState<Partial<Record<Operation, string>>>({})
   const [jsonMode, setJsonMode] = useState(false)
-  const [config, setConfig] = useState<TileConfig | null>(null)
+  const [config, setConfig] = useState<AppConfig | null>(null)
+  const [preferredBackend, setPreferredBackend] = useState<Backend>(initialBackend)
   const [activePoint, setActivePoint] = useState<number | null>(null)
   const [run, setRun] = useState<Run>()
   const [pending, setPending] = useState(false)
@@ -192,7 +212,9 @@ function App() {
   const [error, setError] = useState('')
   const [panel, setPanel] = useState<Panel>('result')
   const request = useRef<AbortController | null>(null)
-  const health = useHealth()
+  const backend = config?.backendSelectionEnabled && config.remoteEnabled
+    ? preferredBackend : config?.defaultBackend ?? 'local'
+  const health = useHealth(config ? backend : null)
   const advanced = jsonMode || operation === 'export'
   const scenario = operation === 'export' ? undefined : scenarios[operation]
   const draft = drafts[operation] ?? ''
@@ -205,7 +227,11 @@ function App() {
     fetch('/api/config', { signal: controller.signal })
       .then((response) => { if (!response.ok) throw new Error('Konfigurasi tidak tersedia'); return response.json() })
       .then(setConfig)
-      .catch(() => { if (!controller.signal.aborted) setConfig({ tileUrl: '', tileAttribution: '' }) })
+      .catch(() => {
+        if (!controller.signal.aborted) setConfig({
+          tileUrl: '', tileAttribution: '', remoteEnabled: false, backendSelectionEnabled: false, defaultBackend: 'local',
+        })
+      })
     return () => { controller.abort(); request.current?.abort() }
   }, [])
 
@@ -216,6 +242,13 @@ function App() {
     setRun(undefined)
     setError('')
     setPanel('result')
+  }
+
+  function selectBackend(next: Backend) {
+    if (!config?.backendSelectionEnabled || next === backend || (next === 'server' && !config.remoteEnabled)) return
+    resetResult()
+    setPreferredBackend(next)
+    try { localStorage.setItem(backendKey, next) } catch { /* The selection still applies to this page. */ }
   }
 
   function select(next: Operation) {
@@ -293,7 +326,7 @@ function App() {
 
   async function execute(event: FormEvent) {
     event.preventDefault()
-    if (pending) return
+    if (pending || !config) return
     let body = draft
     try {
       if (advanced) {
@@ -313,16 +346,16 @@ function App() {
     const start = performance.now()
     let next: Run
     try {
-      const response = await fetch(endpoint(operation), {
+      const response = await fetch(endpoint(operation, backend), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body,
         signal: controller.signal,
       })
       const raw = await response.text()
-      next = { operation, request: body, status: response.status, elapsed: Math.round(performance.now() - start), response: raw }
+      next = { operation, backend, request: body, status: response.status, elapsed: Math.round(performance.now() - start), response: raw }
     } catch {
-      next = { operation, request: body, status: null, elapsed: Math.round(performance.now() - start), response: 'Proxy frontend tidak dapat dihubungi.' }
+      next = { operation, backend, request: body, status: null, elapsed: Math.round(performance.now() - start), response: 'Proxy frontend tidak dapat dihubungi.' }
     }
     if (request.current !== controller) return
     request.current = null
@@ -342,13 +375,23 @@ function App() {
     <header className="topbar">
       <div className="topbar-inner">
         <div className="brand"><span className="brand-icon" aria-hidden="true">↗</span><BrandName className="brand-name">ORS <span>&amp;</span> VROOM</BrandName></div>
-        <nav className="app-nav" aria-label="Navigasi utama">
-          <a href="/" aria-current={!showDocs ? 'page' : undefined} onClick={(event) => navigate(event, '/')}>Pengujian</a>
-          <a href={documentationPath} aria-current={showDocs ? 'page' : undefined}
-            onClick={(event) => navigate(event, documentationPath)}>Dokumentasi</a>
-        </nav>
+        <div className="header-navigation">
+          <nav className="app-nav" aria-label="Navigasi utama">
+            <a href="/" aria-current={!showDocs ? 'page' : undefined} onClick={(event) => navigate(event, '/')}>Pengujian</a>
+            <a href={documentationPath} aria-current={showDocs ? 'page' : undefined}
+              onClick={(event) => navigate(event, documentationPath)}>Dokumentasi</a>
+          </nav>
+          {config?.backendSelectionEnabled && <label className="backend-select" title={!config.remoteEnabled ? 'Konfigurasikan URL ORS dan VROOM untuk mengaktifkan Server' : undefined}>
+            Backend
+            <select value={backend} onChange={(event) => selectBackend(event.target.value === 'server' ? 'server' : 'local')}>
+              <option value="local">Lokal</option>
+              <option value="server" disabled={!config.remoteEnabled}>Server</option>
+            </select>
+          </label>}
+        </div>
         <div className="topbar-actions">
-          <HealthPanel health={health} />
+          <HealthPanel health={health} backend={backend}
+            remoteSetupNeeded={Boolean(config && !config.remoteEnabled && (config.backendSelectionEnabled || backend === 'server'))} />
           <button type="button" className="theme-toggle" onClick={toggleTheme}
             aria-label={theme === 'dark' ? 'Aktifkan mode terang' : 'Aktifkan mode gelap'}
             title={theme === 'dark' ? 'Aktifkan mode terang' : 'Aktifkan mode gelap'}>
@@ -383,7 +426,7 @@ function App() {
             <div className="scenario-footer">
               {!advanced && <button type="button" className="text-button" onClick={() => loadExample(true)}>Kosongkan</button>}
               {pending && <button type="button" onClick={resetResult}>Batalkan</button>}
-              <button type="submit" className="primary" disabled={pending}>{pending ? 'Menghitung…' : 'Jalankan'}</button>
+              <button type="submit" className="primary" disabled={pending || !config}>{pending ? 'Menghitung…' : 'Jalankan'}</button>
             </div>
           </form>
         </section>

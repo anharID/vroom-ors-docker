@@ -102,8 +102,11 @@ services:
     ports:
       - "127.0.0.1:5173:5173"
     environment:
+      APP_ENV: "${APP_ENV:-local}"
       ORS_URL: http://ors-app:8082/ors/v2
       VROOM_URL: http://vroom:3000
+      ORS_REMOTE_URL: "${ORS_REMOTE_URL:-}"
+      VROOM_REMOTE_URL: "${VROOM_REMOTE_URL:-}"
       TILE_URL: "${TILE_URL-https://tile.openstreetmap.org/{z}/{x}/{y}.png}"
       TILE_ATTRIBUTION: "${TILE_ATTRIBUTION-© OpenStreetMap contributors}"
     networks:

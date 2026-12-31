@@ -1,4 +1,7 @@
-.app-nav { display: flex; align-items: center; gap: 3px; }
+.header-navigation, .app-nav { display: flex; align-items: center; gap: 3px; }
+.header-navigation { gap: 12px; }
+.backend-select { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+.backend-select select { width: auto; margin: 0; padding: .38rem .4rem; }
 .app-nav a {
   padding: .45rem .65rem;
   border-radius: 6px;
@@ -85,9 +88,12 @@
 .docs-sources a { color: var(--accent-text); font-size: .87rem; text-underline-offset: 3px; }
 .docs-section .docs-sources li { margin-top: 0; }
 
-@media (max-width: 760px) {
+@media (max-width: 960px) {
   .topbar-inner { flex-wrap: wrap; }
-  .app-nav { order: 3; width: 100%; margin-top: -3px; }
+  .header-navigation { order: 3; width: 100%; margin-top: -3px; justify-content: space-between; }
+}
+
+@media (max-width: 760px) {
   .docs-layout { grid-template-columns: minmax(0, 1fr); }
   .docs-intro { grid-area: 1 / 1; }
   .docs-sidebar { grid-area: 2 / 1; position: static; max-height: none; margin-top: 14px; }

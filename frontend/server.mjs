@@ -7,21 +7,50 @@ import { resolve, sep, extname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const dist = fileURLToPath(new URL('./dist', import.meta.url))
-const ors = (process.env.ORS_URL ?? 'http://127.0.0.1:8080/ors/v2').replace(/\/$/, '')
-const vroom = (process.env.VROOM_URL ?? 'http://127.0.0.1:3000').replace(/\/$/, '')
-const routes = new Map([
-  ['/api/ors/health', { method: 'GET', url: ors + '/health' }],
-  ['/api/ors/status', { method: 'GET', url: ors + '/status' }],
-  ['/api/vroom/health', { method: 'GET', url: vroom + '/health' }],
-  ['/api/vroom/optimize', { method: 'POST', url: vroom + '/', timeout: 330_000 }],
-])
-for (const operation of ['directions', 'matrix', 'isochrones', 'snap', 'export']) {
-  const suffix = { directions: '/geojson', snap: '/json' }[operation] ?? ''
-  routes.set('/api/ors/' + operation, {
-    method: 'POST',
-    url: ors + '/' + operation + '/driving-car' + suffix,
-    timeout: 120_000,
-  })
+const appEnv = process.env.APP_ENV || 'local'
+if (appEnv !== 'local' && appEnv !== 'prod') throw new Error('APP_ENV harus local atau prod.')
+const backendSelectionEnabled = appEnv === 'local'
+function routesFor(ors, vroom) {
+  const routes = new Map([
+    ['/api/ors/health', { method: 'GET', url: ors + '/health' }],
+    ['/api/ors/status', { method: 'GET', url: ors + '/status' }],
+    ['/api/vroom/health', { method: 'GET', url: vroom + '/health' }],
+    ['/api/vroom/optimize', { method: 'POST', url: vroom + '/', timeout: 330_000 }],
+  ])
+  for (const operation of ['directions', 'matrix', 'isochrones', 'snap', 'export']) {
+    const suffix = { directions: '/geojson', snap: '/json' }[operation] ?? ''
+    routes.set('/api/ors/' + operation, {
+      method: 'POST',
+      url: ors + '/' + operation + '/driving-car' + suffix,
+      timeout: 120_000,
+    })
+  }
+  return routes
+}
+
+function remoteBase(value) {
+  try {
+    const url = new URL(value)
+    if ((url.protocol === 'http:' || url.protocol === 'https:') && !url.username && !url.password && !url.search && !url.hash) {
+      return url.origin + url.pathname.replace(/\/+$/, '')
+    }
+  } catch {
+    // The remote backend is optional.
+  }
+  return null
+}
+
+const localRoutes = routesFor(
+  (process.env.ORS_URL ?? 'http://127.0.0.1:8080/ors/v2').replace(/\/+$/, ''),
+  (process.env.VROOM_URL ?? 'http://127.0.0.1:3000').replace(/\/+$/, ''),
+)
+const remoteOrs = remoteBase(process.env.ORS_REMOTE_URL)
+const remoteVroom = remoteBase(process.env.VROOM_REMOTE_URL)
+const remoteRoutes = remoteOrs && remoteVroom ? routesFor(remoteOrs, remoteVroom) : null
+const remoteRequested = Boolean(process.env.ORS_REMOTE_URL || process.env.VROOM_REMOTE_URL)
+const defaultBackend = appEnv === 'prod' && remoteRequested ? 'server' : 'local'
+if (!remoteRoutes && remoteRequested) {
+  console.warn('Backend Server dinonaktifkan. Isi ORS_REMOTE_URL dan VROOM_REMOTE_URL dengan URL dasar HTTP(S) yang valid.')
 }
 
 const contentTypes = {
@@ -42,13 +71,27 @@ async function handle(request, response) {
   const parsed = new URL(request.url, 'http://localhost')
   const path = parsed.pathname
   if (path === '/api/config' && request.method === 'GET') {
+    response.setHeader('Cache-Control', 'no-store')
     return json(response, 200, {
+      remoteEnabled: Boolean(remoteRoutes),
+      backendSelectionEnabled,
+      defaultBackend,
       tileUrl: process.env.TILE_URL === 'none' ? '' : process.env.TILE_URL || 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
       tileAttribution: process.env.TILE_ATTRIBUTION || '© OpenStreetMap contributors',
     })
   }
   if (path.startsWith('/api/')) {
     response.setHeader('Cache-Control', 'no-store')
+    const backends = parsed.searchParams.getAll('backend')
+    const backend = backends[0] ?? defaultBackend
+    if (backends.length > 1 || (backend !== 'local' && backend !== 'server')) {
+      return json(response, 400, { error: 'Pilihan backend tidak valid.' })
+    }
+    if (!backendSelectionEnabled && backend !== defaultBackend) {
+      return json(response, 403, { error: 'Backend dikunci oleh konfigurasi prod.' })
+    }
+    const routes = backend === 'server' ? remoteRoutes : localRoutes
+    if (!routes) return json(response, 503, { error: 'Backend Server belum dikonfigurasi.' })
     const target = routes.get(path)
     if (!target) return json(response, 404, { error: 'Endpoint tidak tersedia.' })
     if (request.method !== target.method) {

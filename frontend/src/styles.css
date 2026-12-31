@@ -276,7 +276,7 @@ main { padding-bottom: 40px; }
 .status-tag { border-radius: 5px; padding: .25rem .47rem; font-size: .78rem; font-weight: 650; }
 .status-tag.success { color: var(--accent-text); background: var(--accent-soft); }
 .status-tag.failure { color: var(--danger); background: var(--danger-soft); }
-.elapsed { font-size: .82rem; color: var(--muted); }
+.elapsed, .backend-tag { font-size: .82rem; color: var(--muted); }
 .inspector-tabs { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; padding-inline: 16px; border-bottom: 1px solid var(--line); }
 .inspector-tabs button { border-color: transparent; border-bottom-width: 2px; border-radius: 5px 5px 0 0; color: var(--muted); }
 .inspector-tabs button[aria-pressed="true"] { border-bottom-color: var(--accent); color: var(--accent-text); }

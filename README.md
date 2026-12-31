@@ -55,6 +55,23 @@ curl http://localhost:8080/ors/v2/status
 
 Panduan API dalam bahasa Indonesia tersedia di menu **Dokumentasi** atau di **http://localhost:5173/dokumentasi**. Contoh payload di halaman itu bisa disalin ke editor JSON, dan setiap bagian menyertakan tautan ke sumber resmi.
 
+### Menggunakan ORS dan VROOM dari server
+
+Frontend tetap dibuka di `http://localhost:5173`. Salin `.env.example` ke `.env` di root repo, lalu atur mode dan alamat layanan sesuai kebutuhan.
+
+```dotenv
+APP_ENV=prod
+ORS_REMOTE_URL=https://ors.example.com/ors/v2
+VROOM_REMOTE_URL=https://vroom.example.com
+```
+
+- `APP_ENV=local` adalah mode bawaan. Header menampilkan pemilih **Backend**. Opsi **Server** tersedia saat kedua URL remote valid.
+- `APP_ENV=prod` menyembunyikan pemilih dan mengunci backend di proxy. Jika kedua URL remote kosong, proxy memakai layanan lokal. Jika URL remote diisi, isi keduanya untuk memakai layanan Server.
+
+Gunakan URL dasar ORS sampai `/ors/v2` dan URL dasar VROOM yang melayani `POST /` serta `GET /health`. Keduanya harus bisa dijangkau dari container frontend. Setelah menyimpan konfigurasi, jalankan `docker compose up -d --no-deps frontend` untuk menerapkannya.
+
+Pastikan VROOM di server menggunakan ORS yang kamu maksud sebagai routing backend dan profilnya cocok dengan `driving-car`. Status dan cURL di frontend mengikuti backend pengujian. Untuk menyalakan frontend saja sejak awal, jalankan `docker compose up -d --build --no-deps frontend`. Gunakan mode `prod` dengan kedua URL remote atau pilih **Server** dalam mode `local`.
+
 ## Endpoint
 
 | Service | URL | Keterangan |

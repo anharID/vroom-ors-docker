@@ -25,8 +25,12 @@ export type MapPoint = {
 export type MapLine = { coordinates: Coord[]; color: string; dashed?: boolean }
 export type Geometry = GeoJSON.Feature<GeoJSON.Polygon | GeoJSON.MultiPolygon>
 export type MapPolygon = { feature: Geometry; color: string; label: string; dashed?: boolean }
+export type Backend = 'local' | 'server'
+export const backendLabels: Record<Backend, string> = { local: 'Lokal', server: 'Server' }
+
 export type Run = {
   operation: Operation
+  backend: Backend
   request: string
   status: number | null
   elapsed: number
@@ -129,8 +133,13 @@ function optionalQuantity(value: string, label: string): number | undefined {
   return parsed
 }
 
-export function endpoint(operation: Operation): string {
-  return operation === 'optimize' ? '/api/vroom/optimize' : '/api/ors/' + operation
+export function backendPath(path: string, backend: Backend): string {
+  return path + '?backend=' + backend
+}
+
+export function endpoint(operation: Operation, backend: Backend): string {
+  const path = operation === 'optimize' ? '/api/vroom/optimize' : '/api/ors/' + operation
+  return backendPath(path, backend)
 }
 
 export function payload(operation: EditableOperation, scenario: Scenario) {

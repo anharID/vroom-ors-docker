@@ -113,6 +113,7 @@ export function Documentation() {
             <Endpoint method="GET" url={vroomUrl + 'health'} />
           </div>
           <p>ORS Health menampilkan <code>ready</code> ketika graph siap. ORS Status menampilkan metadata seperti profil, versi engine, dan tanggal data graph. HTTP 200 dari VROOM Health berarti web server VROOM aktif. Jalankan contoh optimasi dengan koordinat untuk memastikan VROOM dapat menghubungi ORS.</p>
+          <p>Di mode <code>local</code>, gunakan pemilih <strong>Backend</strong> di header. Opsi <strong>Server</strong> tersedia setelah kedua URL remote dikonfigurasi. Di mode <code>prod</code>, proxy menggunakan backend tetap sesuai konfigurasi. Status layanan, hasil, dan perintah cURL mengikuti backend yang digunakan.</p>
           <p>URL pada contoh menunjuk langsung ke port layanan lokal. Untuk request <code>POST</code> dari program lain, kirim body JSON dengan header <code>Content-Type: application/json</code>. Stack ini memakai profil <code>driving-car</code> dan endpoint lokal dapat dipakai tanpa API key.</p>
           <CodeExample title="Cek status dari terminal" text={
             'curl ' + orsBase + '/health\n' +

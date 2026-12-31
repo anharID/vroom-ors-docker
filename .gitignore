@@ -10,3 +10,5 @@ vroom-conf/access.log
 
 frontend/node_modules/
 frontend/dist/
+
+.env
