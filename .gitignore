@@ -7,3 +7,6 @@ ors-docker/*.osm.pbf
 
 # Data runtime VROOM
 vroom-conf/access.log
+
+frontend/node_modules/
+frontend/dist/

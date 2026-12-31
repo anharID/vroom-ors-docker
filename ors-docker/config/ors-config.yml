@@ -4,6 +4,8 @@
 ################################################################################################
 ors:
   endpoints:
+    isochrones:
+      maximum_intervals: 5
     matrix:
       maximum_routes: 150000      # batas sel (sumber × destinasi); 375² = 140.625
       maximum_locations: 500      # PENTING: batas jumlah lokasi per request
